@@ -564,6 +564,7 @@
 #if defined(RS90) || defined(MIYOO)
 /* Sets image filtering method on the RS90
  * when integer scaling is disabled */
+#define DEFAULT_DINGUX_RS90_PIXEL_ASPECT_RATIO 0
 #define DEFAULT_DINGUX_RS90_SOFTFILTER_TYPE DINGUX_RS90_SOFTFILTER_POINT
 #endif
 #endif

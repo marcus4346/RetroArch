@@ -1903,12 +1903,20 @@ MSG_HASH(
    )
 #if defined(RS90) || defined(MIYOO)
 MSG_HASH(
+   MENU_ENUM_LABEL_VALUE_VIDEO_DINGUX_RS90_PIXEL_ASPECT_RATIO,
+   "Pixel Aspect Ratio"
+   )
+MSG_HASH(
+   MENU_ENUM_SUBLABEL_VIDEO_DINGUX_RS90_PIXEL_ASPECT_RATIO,
+   "Adjust pixel width before scaling. Falls back to 1:1 if too wide. Ignored when both Integer Scale and Keep Aspect Ratio are off."
+   )
+MSG_HASH(
    MENU_ENUM_LABEL_VALUE_VIDEO_DINGUX_RS90_SOFTFILTER_TYPE,
    "Image Interpolation"
    )
 MSG_HASH(
    MENU_ENUM_SUBLABEL_VIDEO_DINGUX_RS90_SOFTFILTER_TYPE,
-   "Specify image interpolation method when 'Integer Scale' is disabled. 'Nearest Neighbor' has the least performance impact."
+   "Select interpolation when resizing the image. 'Nearest Neighbor' is fastest."
    )
 MSG_HASH(
    MENU_ENUM_LABEL_VALUE_VIDEO_DINGUX_RS90_SOFTFILTER_POINT,
@@ -2309,7 +2317,11 @@ MSG_HASH(
    )
 MSG_HASH(
    MENU_ENUM_SUBLABEL_VIDEO_SCALE_INTEGER,
+#if defined(DINGUX) && (defined(RS90) || defined(MIYOO))
+   "Center the pixel-corrected image at its original height. Crop content larger than the screen."
+#else
    "Scale video in integer steps only. The base size depends on core-reported geometry and aspect ratio."
+#endif
    )
 MSG_HASH(
    MENU_ENUM_LABEL_VALUE_VIDEO_SCALE_INTEGER_AXIS,
@@ -2382,7 +2394,11 @@ MSG_HASH(
    )
 MSG_HASH(
    MENU_ENUM_SUBLABEL_VIDEO_DINGUX_IPU_KEEP_ASPECT,
+#if defined(RS90) || defined(MIYOO)
+   "When Integer Scale is off, fit the corrected image to the screen without distortion. Disable to stretch to full screen."
+#else
    "Maintain 1:1 pixel aspect ratios when scaling content via the internal IPU. If disabled, images will be stretched to fill the entire display."
+#endif
    )
 #endif
 MSG_HASH(

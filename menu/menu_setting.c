@@ -5410,6 +5410,16 @@ static size_t setting_get_string_representation_uint_video_dingux_refresh_rate(
 #endif
 
 #if defined(RS90) || defined(MIYOO)
+static size_t setting_get_string_representation_uint_video_dingux_rs90_pixel_aspect_ratio(
+      rarch_setting_t *setting, char *s, size_t len)
+{
+   unsigned idx = *setting->value.target.unsigned_integer;
+   if (idx >= ARRAY_SIZE(dingux_rs90_pars))
+      idx = 0;
+   return snprintf(s, len, "%u:%u", dingux_rs90_pars[idx].num,
+         dingux_rs90_pars[idx].den);
+}
+
 static size_t setting_get_string_representation_uint_video_dingux_rs90_softfilter_type(
       rarch_setting_t *setting, char *s, size_t len)
 {
@@ -13524,6 +13534,29 @@ static bool setting_append_list(
             if (   string_is_equal(settings->arrays.video_driver, "sdl_dingux")
                 || string_is_equal(settings->arrays.video_driver, "sdl_rs90"))
             {
+#if defined(RS90) || defined(MIYOO)
+               if (string_is_equal(settings->arrays.video_driver, "sdl_rs90"))
+               {
+                  CONFIG_UINT(
+                        list, list_info,
+                        &settings->uints.video_dingux_rs90_pixel_aspect_ratio,
+                        MENU_ENUM_LABEL_VIDEO_DINGUX_RS90_PIXEL_ASPECT_RATIO,
+                        MENU_ENUM_LABEL_VALUE_VIDEO_DINGUX_RS90_PIXEL_ASPECT_RATIO,
+                        DEFAULT_DINGUX_RS90_PIXEL_ASPECT_RATIO,
+                        &group_info,
+                        &subgroup_info,
+                        parent_group,
+                        general_write_handler,
+                        general_read_handler);
+                  (*list)[list_info->index - 1].action_ok = &setting_action_ok_uint;
+                  (*list)[list_info->index - 1].get_string_representation =
+                        &setting_get_string_representation_uint_video_dingux_rs90_pixel_aspect_ratio;
+                  menu_settings_list_current_add_range(list, list_info, 0, ARRAY_SIZE(dingux_rs90_pars) - 1, 1, true, true);
+                  (*list)[list_info->index - 1].ui_type   = ST_UI_TYPE_UINT_COMBOBOX;
+                  MENU_SETTINGS_LIST_CURRENT_ADD_CMD(list, list_info,
+                        CMD_EVENT_VIDEO_APPLY_STATE_CHANGES);
+               }
+#endif
                CONFIG_BOOL(
                      list, list_info,
                      &settings->bools.video_dingux_ipu_keep_aspect,

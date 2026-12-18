@@ -275,6 +275,7 @@ typedef struct settings
       unsigned video_3ds_display_mode;
       unsigned video_dingux_ipu_filter_type;
       unsigned video_dingux_refresh_rate;
+      unsigned video_dingux_rs90_pixel_aspect_ratio;
       unsigned video_dingux_rs90_softfilter_type;
 #ifdef GEKKO
       unsigned video_overscan_correction_top;

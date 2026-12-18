@@ -10359,6 +10359,13 @@ unsigned menu_displaylist_build_list(
             if (   string_is_equal(settings->arrays.video_driver, "sdl_dingux")
                 || string_is_equal(settings->arrays.video_driver, "sdl_rs90"))
             {
+#if defined(RS90) || defined(MIYOO)
+               if (string_is_equal(settings->arrays.video_driver, "sdl_rs90")
+                     && MENU_DISPLAYLIST_PARSE_SETTINGS_ENUM(list,
+                        MENU_ENUM_LABEL_VIDEO_DINGUX_RS90_PIXEL_ASPECT_RATIO,
+                        PARSE_ONLY_UINT, false) == 0)
+                  count++;
+#endif
                if (MENU_DISPLAYLIST_PARSE_SETTINGS_ENUM(list,
                         MENU_ENUM_LABEL_VIDEO_SCALE_INTEGER,
                         PARSE_ONLY_BOOL, false) == 0)

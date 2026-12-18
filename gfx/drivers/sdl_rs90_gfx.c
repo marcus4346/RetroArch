@@ -106,6 +106,8 @@ struct sdl_rs90_video
    uint16_t font_colour16;
    uint16_t menu_texture[SDL_RS90_WIDTH * SDL_RS90_HEIGHT];
    bool vsync;
+   unsigned pixel_aspect_ratio;
+   unsigned clears_pending;
    bool keep_aspect;
    bool scale_integer;
    bool quitting;
@@ -747,7 +749,8 @@ static void sdl_rs90_set_scale_frame_functions(sdl_rs90_video_t *vid)
    vid->scale_frame16 = sdl_rs90_scale_frame16_integer;
    vid->scale_frame32 = sdl_rs90_scale_frame32_integer;
 
-   if (!vid->scale_integer)
+   /* Integer mode still needs a horizontal filter for widened pixels. */
+   if (!vid->scale_integer || vid->frame_width > vid->content_width)
    {
       switch (vid->softfilter_type)
       {
@@ -1177,6 +1180,7 @@ static void *sdl_rs90_gfx_init(const video_info_t *video,
    vid->frame_height    = SDL_RS90_HEIGHT;
    vid->rgb32           = video->rgb32;
    vid->vsync           = video->vsync;
+   vid->pixel_aspect_ratio = settings->uints.video_dingux_rs90_pixel_aspect_ratio;
    vid->keep_aspect     = settings->bools.video_dingux_ipu_keep_aspect;
    vid->scale_integer   = settings->bools.video_scale_integer;
    vid->softfilter_type = (enum dingux_rs90_softfilter_type)
@@ -1215,6 +1219,61 @@ error:
    return NULL;
 }
 
+static void sdl_rs90_update_geometry(sdl_rs90_video_t *vid,
+      unsigned width, unsigned height)
+{
+   unsigned w = SDL_RS90_WIDTH;
+   unsigned h = SDL_RS90_HEIGHT;
+   unsigned idx = vid->pixel_aspect_ratio;
+
+   vid->content_width  = width;
+   vid->content_height = height;
+   vid->frame_crop_x   = 0;
+   vid->frame_crop_y   = 0;
+
+   /* Stretch-to-screen ignores PAR. Otherwise keep the ratio exact
+    * until computing the final viewport; only resample once. */
+   if (vid->scale_integer || vid->keep_aspect)
+   {
+      unsigned x = width;
+      unsigned y = height;
+      unsigned den = 1;
+      if (idx && idx < ARRAY_SIZE(dingux_rs90_pars) && width <= SDL_RS90_WIDTH)
+      {
+         const struct dingux_rs90_par *par = &dingux_rs90_pars[idx];
+         if (width * par->num <= SDL_RS90_WIDTH * par->den)
+         {
+            x   *= par->num;
+            y   *= par->den;
+            den  = par->den;
+         }
+      }
+
+      if (vid->scale_integer)
+      {
+         /* Preserve the existing centre crop for oversized sources. */
+         if (width > w)
+            vid->frame_crop_x = (width - w) >> 1;
+         else
+            w = den == 1 ? width : (x + den / 2) / den;
+         if (height > h)
+            vid->frame_crop_y = (height - h) >> 1;
+         else
+            h = height;
+      }
+      else if (y * w > x * h)
+         w = (x * h) / y;
+      else
+         h = (y * w) / x;
+   }
+
+   vid->frame_width     = w ? w : 1;
+   vid->frame_height    = h ? h : 1;
+   vid->frame_padding_x = (SDL_RS90_WIDTH - vid->frame_width) >> 1;
+   vid->frame_padding_y = (SDL_RS90_HEIGHT - vid->frame_height) >> 1;
+   sdl_rs90_set_scale_frame_functions(vid);
+}
+
 static void sdl_rs90_set_output(
       sdl_rs90_video_t* vid,
       unsigned width, unsigned height, bool rgb32)
@@ -1223,74 +1282,7 @@ static void sdl_rs90_set_output(
          SDL_RS90_SURFACE_FLAGS_VSYNC_ON :
          SDL_RS90_SURFACE_FLAGS_VSYNC_OFF;
 
-   vid->content_width  = width;
-   vid->content_height = height;
-
-   /* Technically, "scale_integer" here just means "do not scale"
-    * If the content is larger, we crop, otherwise we just centre
-    * it in the frame.
-    * If we want to support a core with an absolutely tiny screen
-    * (i.e. less than 120x80), we should do actual integer scaling
-    * (PokeMini @ 96x64 and VeMUlator @ 48x32 are probably the
-    * only cores where this is an issue, but PokeMini at least
-    * offers internal upscaling...) */
-   if (vid->scale_integer)
-   {
-      if (width > SDL_RS90_WIDTH)
-      {
-         vid->frame_width     = SDL_RS90_WIDTH;
-         vid->frame_crop_x    = (width - SDL_RS90_WIDTH) >> 1;
-         vid->frame_padding_x = 0;
-      }
-      else
-      {
-         vid->frame_width     = width;
-         vid->frame_crop_x    = 0;
-         vid->frame_padding_x = (SDL_RS90_WIDTH - width) >> 1;
-      }
-
-      if (height > SDL_RS90_HEIGHT)
-      {
-         vid->frame_height    = SDL_RS90_HEIGHT;
-         vid->frame_crop_y    = (height - SDL_RS90_HEIGHT) >> 1;
-         vid->frame_padding_y = 0;
-      }
-      else
-      {
-         vid->frame_height    = height;
-         vid->frame_crop_y    = 0;
-         vid->frame_padding_y = (SDL_RS90_HEIGHT - height) >> 1;
-      }
-   }
-   else
-   {
-      /* Normal scaling */
-      if (vid->keep_aspect)
-      {
-         if (height * SDL_RS90_WIDTH > width * SDL_RS90_HEIGHT)
-         {
-            /* Integer math is fine */
-            vid->frame_width  = (width * SDL_RS90_HEIGHT) / height;
-            vid->frame_height = SDL_RS90_HEIGHT;
-         }
-         else
-         {
-            /* Integer math is fine */
-            vid->frame_width  = SDL_RS90_WIDTH;
-            vid->frame_height = (height * SDL_RS90_WIDTH) / width;
-         }
-      }
-      else
-      {
-         vid->frame_width  = SDL_RS90_WIDTH;
-         vid->frame_height = SDL_RS90_HEIGHT;
-      }
-
-      vid->frame_crop_x    = 0;
-      vid->frame_padding_x = (SDL_RS90_WIDTH - vid->frame_width) >> 1;
-      vid->frame_crop_y    = 0;
-      vid->frame_padding_y = (SDL_RS90_HEIGHT - vid->frame_height) >> 1;
-   }
+   sdl_rs90_update_geometry(vid, width, height);
 
    /* Attempt to change video mode */
    vid->screen = SDL_SetVideoMode(
@@ -1306,21 +1298,10 @@ static void sdl_rs90_set_output(
    }
    else
    {
-      /* Determine whether frame padding is required */
-      if ((vid->frame_padding_x > 0) ||
-          (vid->frame_padding_y > 0))
-      {
-         /* To prevent garbage pixels in the padding
-          * region, must zero out pixel buffer */
-         if (SDL_MUSTLOCK(vid->screen))
-            SDL_LockSurface(vid->screen);
-
-         memset(vid->screen->pixels, 0,
-               vid->screen->pitch * vid->screen->h);
-
-         if (SDL_MUSTLOCK(vid->screen))
-            SDL_UnlockSurface(vid->screen);
-      }
+      /* Clear all back buffers after a mode change, including a single
+       * trailing black column when the viewport width is odd. */
+      vid->clears_pending = (vid->frame_width < SDL_RS90_WIDTH ||
+            vid->frame_height < SDL_RS90_HEIGHT) ? 3 : 0;
 
       vid->mode_valid = true;
    }
@@ -1334,7 +1315,7 @@ static void sdl_rs90_blit_frame16(sdl_rs90_video_t *vid,
     * same pitch, perform fast copy of raw pixel data */
    /* TODO/FIXME: Make sure this code path is used for
     * GBA content */
-   if (src_pitch == vid->screen->pitch &&
+   if (width == SDL_RS90_WIDTH && src_pitch == vid->screen->pitch &&
        height == SDL_RS90_HEIGHT)
       memcpy(vid->screen->pixels, src, src_pitch * SDL_RS90_HEIGHT);
    else
@@ -1349,7 +1330,7 @@ static void sdl_rs90_blit_frame32(sdl_rs90_video_t *vid,
     * same pitch, perform fast copy of raw pixel data */
    /* TODO/FIXME: Make sure this code path is used for
     * GBA content */
-   if ((src_pitch == vid->screen->pitch) &&
+   if ((width == SDL_RS90_WIDTH) && (src_pitch == vid->screen->pitch) &&
        (height == SDL_RS90_HEIGHT))
       memcpy(vid->screen->pixels, src, src_pitch * SDL_RS90_HEIGHT);
    else
@@ -1417,6 +1398,19 @@ static bool sdl_rs90_gfx_frame(void *data, const void *frame,
       {
          if (likely(frame))
          {
+            if (unlikely(vid->clears_pending))
+            {
+               memset(vid->screen->pixels, 0, vid->screen->pitch * vid->screen->h);
+               vid->clears_pending--;
+            }
+            /* Filtered blits don't apply the integer scaler's vertical crop. */
+            if (vid->scale_integer && vid->frame_width > width &&
+                  height > vid->frame_height)
+            {
+               frame  = (const uint8_t*)frame + vid->frame_crop_y * pitch;
+               height = vid->frame_height;
+            }
+
             /* Blit frame to SDL surface */
             if (vid->rgb32)
                sdl_rs90_blit_frame32(vid, (uint32_t*)frame,
@@ -1655,14 +1649,14 @@ static void sdl_rs90_apply_state_changes(void *data)
    if (!vid || !settings)
       return;
 
-   if ((vid->keep_aspect != keep_aspect) ||
+   if ((vid->pixel_aspect_ratio != settings->uints.video_dingux_rs90_pixel_aspect_ratio) ||
+       (vid->keep_aspect != keep_aspect) ||
        (vid->scale_integer != integer_scaling))
    {
       vid->keep_aspect   = keep_aspect;
       vid->scale_integer = integer_scaling;
 
-      /* Reassign frame scaling function pointers */
-      sdl_rs90_set_scale_frame_functions(vid);
+      vid->pixel_aspect_ratio = settings->uints.video_dingux_rs90_pixel_aspect_ratio;
 
       /* Aspect/scaling changes require all frame
        * dimension/padding/cropping parameters to

@@ -25,6 +25,17 @@
 
 #include <frontend/frontend_driver.h>
 
+#if defined(RS90) || defined(MIYOO)
+/* Stable configuration indices; index zero means no pixel correction. */
+static const struct dingux_rs90_par
+{
+   unsigned num;
+   unsigned den;
+} dingux_rs90_pars[] = {
+   {1, 1}, {17, 16}, {9, 8}, {8, 7}, {19, 16}, {5, 4}
+};
+#endif
+
 RETRO_BEGIN_DECLS
 
 /* Specifies all possible image filtering

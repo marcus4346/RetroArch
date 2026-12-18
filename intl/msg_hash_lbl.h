@@ -4032,6 +4032,10 @@ MSG_HASH(
 #endif
 #if defined(RS90) || defined(MIYOO)
 MSG_HASH(
+   MENU_ENUM_LABEL_VIDEO_DINGUX_RS90_PIXEL_ASPECT_RATIO,
+   "video_dingux_rs90_pixel_aspect_ratio"
+   )
+MSG_HASH(
    MENU_ENUM_LABEL_VIDEO_DINGUX_RS90_SOFTFILTER_TYPE,
    "video_dingux_rs90_softfilter_type"
    )

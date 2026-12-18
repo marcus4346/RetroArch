@@ -2666,6 +2666,7 @@ static struct config_uint_setting *populate_settings_uint(
    SETTING_UINT("video_dingux_refresh_rate",     &settings->uints.video_dingux_refresh_rate, true, DEFAULT_DINGUX_REFRESH_RATE, false);
 #endif
 #if defined(RS90) || defined(MIYOO)
+   SETTING_UINT("video_dingux_rs90_pixel_aspect_ratio", &settings->uints.video_dingux_rs90_pixel_aspect_ratio, true, DEFAULT_DINGUX_RS90_PIXEL_ASPECT_RATIO, false);
    SETTING_UINT("video_dingux_rs90_softfilter_type", &settings->uints.video_dingux_rs90_softfilter_type, true, DEFAULT_DINGUX_RS90_SOFTFILTER_TYPE, false);
 #endif
 #endif

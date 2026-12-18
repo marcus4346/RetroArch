@@ -1851,12 +1851,20 @@ MSG_HASH(
    )
 #if defined(RS90) || defined(MIYOO)
 MSG_HASH(
+   MENU_ENUM_LABEL_VALUE_VIDEO_DINGUX_RS90_PIXEL_ASPECT_RATIO,
+   "像素宽高比"
+   )
+MSG_HASH(
+   MENU_ENUM_SUBLABEL_VIDEO_DINGUX_RS90_PIXEL_ASPECT_RATIO,
+   "缩放前校正像素宽度。超出屏幕宽度时回退到 1:1。关闭整数缩放和保持纵横比时无效。"
+   )
+MSG_HASH(
    MENU_ENUM_LABEL_VALUE_VIDEO_DINGUX_RS90_SOFTFILTER_TYPE,
    "图像插值"
    )
 MSG_HASH(
    MENU_ENUM_SUBLABEL_VIDEO_DINGUX_RS90_SOFTFILTER_TYPE,
-   "当“整数缩放”关闭时，指定图像插值方法。“最近邻”对性能影响最小。"
+   "指定缩放画面时的插值方法。“最近邻”对性能影响最小。"
    )
 MSG_HASH(
    MENU_ENUM_LABEL_VALUE_VIDEO_DINGUX_RS90_SOFTFILTER_POINT,
@@ -2249,7 +2257,11 @@ MSG_HASH(
    )
 MSG_HASH(
    MENU_ENUM_SUBLABEL_VIDEO_SCALE_INTEGER,
+#if defined(DINGUX) && (defined(RS90) || defined(MIYOO))
+   "按像素宽高比校正宽度，保持原始高度并居中显示。超出屏幕的部分将被裁剪。"
+#else
    "仅以整数步骤缩放视频。基本尺寸取决于核心报告的几何形状和宽高比。"
+#endif
    )
 MSG_HASH(
    MENU_ENUM_LABEL_VALUE_VIDEO_SCALE_INTEGER_AXIS,
@@ -2318,7 +2330,11 @@ MSG_HASH(
    )
 MSG_HASH(
    MENU_ENUM_SUBLABEL_VIDEO_DINGUX_IPU_KEEP_ASPECT,
+#if defined(RS90) || defined(MIYOO)
+   "关闭整数缩放时，按校正后的比例缩放至屏幕内。禁用则拉伸至全屏。"
+#else
    "通过内部 IPU 缩放内容时保持 1:1 像素宽高比。如果禁用，图像将被拉伸以填充整个屏幕。"
+#endif
    )
 #endif
 MSG_HASH(
